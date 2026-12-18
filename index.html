@@ -1,7 +1,21 @@
 <!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>木箱规划台 · DEMO</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#152943;font:14px/1.65 "Microsoft Yahei",sans-serif}header{background:#122942;color:white}nav,main{max-width:1260px;margin:auto;padding:0 3%}nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav strong{font-size:19px;margin-right:4%}nav button{background:none;color:#bccde1;border:none;border-radius:0;padding:20px}nav .on{background:#254567;color:white;box-shadow:inset 0 -3px #55c6ee}small,.muted{color:#61758e;font-size:13px}nav small{color:#93cce0;margin-left:auto}button,input,select{border:1px solid #d6e0ed;background:white;padding:8px 12px;border-radius:7px;font:inherit;color:inherit}button{cursor:pointer;font-weight:600}button:hover{border-color:#3983e9;color:#3384ed}.primary,.primary:hover{background:#1965d8;color:white;border-color:#1965d8}.end{margin-left:auto}h1{font-size:24px;margin:22px 0 16px}h2{font-size:17px;margin:0}section{background:white;border:1px solid #dee6f0;border-radius:13px;padding:20px;margin-bottom:16px;box-shadow:0 3px 8px #243c5b05}.grid{display:grid;grid-template-columns:39% 1fr;gap:16px}table{border-collapse:collapse;width:100%;margin:14px 0;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:10px 6px;border-bottom:1px solid #edf1f7}th{color:#61748c;background:#f6f9fc;font-size:13px}input{width:105px}td input{width:78px;padding:5px}i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}.tip{padding:12px;background:#edf5ff;color:#305f98;border-radius:8px;margin:12px 0}.active{color:#155dc6;background:#eff6ff;border-color:#3580ee}.plans button{flex:1;text-align:left}canvas{width:100%;height:300px;background:radial-gradient(white,#f0f5fa);border-radius:9px;cursor:grab;touch-action:none}details{margin:12px 0}summary{cursor:pointer;color:#2764af}b{font-size:16px}label{display:inline-grid;gap:6px;margin:12px 10px 12px 0}main{padding-bottom:30px}@media(max-width:900px){.grid{display:block}section{overflow:auto}nav button{padding:10px 5px}}
-</style><header><nav id=n></nav></header><main id=m></main>
+#login{width:min(380px,90vw);margin:12vh auto;padding:30px;background:white;border-radius:16px;box-shadow:0 12px 45px #19365715}
+#login label,#login input,#login button{display:block;width:100%}
+#login input{margin-top:5px;font-size:16px}
+#login h1{margin:0 0 20px}
+#notice{color:#b53b32;min-height:25px}
+body:has(#login:not([hidden])) header,body:has(#login:not([hidden])) main{display:none}
+</style>
+<form id="login">
+<h1>◇　木箱规划台</h1>
+<label>账号<input id="account" autocomplete="username" required autocapitalize="none"></label>
+<label>密码<input id="pwd" type="password" autocomplete="current-password" required></label>
+<div role="alert" id="notice"></div>
+<button class="primary">登录</button>
+</form>
+<header><nav id=n></nav></header><main id=m></main>
 <script>
 const $=id=>document.getElementById(id),names=['本次装箱','纸箱主档','木箱设置','历史记录'],colors=['#347be1','#f09a34','#18b598','#906add','#de6478','#51bada'],base=[['A01',400,300,200],['B02',400,300,100],['C03',350,250,150],['D04',500,300,250],['E05',600,400,300]],def=[1000,800,800,10],dim=a=>a.join(' × '),sum=a=>a.reduce((x,y)=>x+y,0),vol=a=>a.reduce((x,y)=>x*y,1),dot=i=>'<i style="background:'+colors[i%6]+'"></i>',btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`,row=(...a)=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>',table=(h,s)=>'<table><tr>'+h.split('|').map(x=>'<th>'+x+'</th>').join('')+'</tr>'+s+'</table>'
 let db={a:base.map(r=>r.slice()),s:def,h:[]},local=true
@@ -9,7 +23,7 @@ try{db=JSON.parse(localStorage.crateDemo3)||db}catch{local=false}
 function persist(){try{localStorage.crateDemo3=JSON.stringify(db)}catch{alert('浏览器未能保存，数据仅本次有效')}}
 let a=db.a,s=db.s,q=a.map((_,i)=>[8,4][i]||0),plans=[],k=0,w=0,angle=.64,tilt=.48,layer=9999,page=0,example='',err=''
 function go(p){
-page=p;$('n').innerHTML='<strong>◇　木箱规划台</strong>'+names.map((x,i)=>btn(x,'go('+i+')',p===i?'on':'')).join('')+'<small>离线 DEMO　/　mm</small>'
+page=p;$('n').innerHTML='<strong>◇　木箱规划台</strong>'+names.map((x,i)=>btn(x,'go('+i+')',p===i?'on':'')).join('')+'<small>单位 mm</small><button data-html2canvas-ignore onclick="location.reload()">退出登录</button>'
 $('m').innerHTML='<div class=row><h1>'+names[p]+'</h1><div class=end></div>'+btn('查看操作案例','go(4)')+'</div>'+[home,master,settings,historyPage,guide][p]()
 if(!p)result()
 }
@@ -198,7 +212,25 @@ let data=await book.xlsx.writeBuffer()
 let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));link.download='木箱采购清单.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }catch(e){alert('导出失败，'+e.message)}finally{document.body.inert=false}
 }
-go(0);if(sum(q))calc()
+$('login').onsubmit=async e=>{
+  e.preventDefault()
+  try{
+    const bytes=new TextEncoder().encode($('pwd').value)
+    const digest=await crypto.subtle.digest('SHA-256',bytes)
+    const hash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
+    if($('account').value.trim()!=='admin'||hash!=='eb3673254a35568d5c11ef86da9c28d890ff42fb91a80dfd17156d57c3511b7a'){
+      $('notice').textContent='账号或密码错误，请重新输入'
+      $('pwd').value=''
+      $('pwd').focus()
+      return
+    }
+    $('login').reset()
+    $('notice').textContent=''
+    $('login').hidden=true
+    go(0)
+    if(sum(q))calc()
+  }catch{ $('notice').textContent='登录失败，请使用新版浏览器打开 HTTPS 网址。' }
+}
 </script>
 <script>
 /*Copyright (c) 2012 Niklas von Hertzen
